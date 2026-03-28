@@ -1,0 +1,441 @@
+<!DOCTYPE html>
+<html lang="pt-BR">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>🏟️ Arena de Debate — Movesense Case</title>
+<style>
+  * { margin: 0; padding: 0; box-sizing: border-box; }
+  body { background: #0a0a0f; color: #e0e0e0; font-family: 'Segoe UI', sans-serif; height: 100vh; display: flex; flex-direction: column; }
+
+  .header {
+    background: linear-gradient(90deg, #1a1a2e, #16213e);
+    padding: 12px 20px;
+    display: flex;
+    align-items: center;
+    gap: 12px;
+    border-bottom: 1px solid #2a2a4a;
+  }
+  .header h1 { font-size: 18px; color: #a78bfa; }
+  .header .subtitle { font-size: 12px; color: #666; }
+  .live-badge { background: #ef4444; color: white; padding: 2px 8px; border-radius: 10px; font-size: 11px; font-weight: bold; animation: pulse 2s infinite; }
+  @keyframes pulse { 0%,100%{opacity:1} 50%{opacity:0.6} }
+  .pause-btn { background: #1a1a2e; border: 1px solid #ef4444; color: #ef4444; padding: 4px 12px; border-radius: 10px; font-size: 11px; cursor: pointer; margin-left: auto; transition: all 0.2s; }
+  .pause-btn:hover { background: #ef4444; color: white; }
+  .pause-btn.paused { border-color: #34d399; color: #34d399; }
+  .pause-btn.paused:hover { background: #34d399; color: #0a0a0f; }
+  .paused-banner { display: none; background: #1a0f0f; border: 1px solid #ef444444; color: #ef4444; text-align: center; padding: 8px; font-size: 12px; }
+
+  .main { display: flex; flex: 1; overflow: hidden; }
+
+  /* CHAT */
+  .chat-area { flex: 1; display: flex; flex-direction: column; border-right: 1px solid #1a1a2e; }
+  .chat-topic {
+    background: #0f0f1a;
+    padding: 10px 16px;
+    border-bottom: 1px solid #1a1a2e;
+    font-size: 13px;
+    color: #a78bfa;
+  }
+  .chat-topic span { color: #fbbf24; font-weight: bold; }
+
+  .messages { flex: 1; overflow-y: auto; padding: 16px; display: flex; flex-direction: column; gap: 12px; }
+  .messages::-webkit-scrollbar { width: 4px; }
+  .messages::-webkit-scrollbar-thumb { background: #2a2a4a; border-radius: 2px; }
+
+  .msg { display: flex; gap: 10px; animation: fadeIn 0.3s ease; }
+  @keyframes fadeIn { from{opacity:0;transform:translateY(8px)} to{opacity:1;transform:translateY(0)} }
+
+  .msg.moderator { justify-content: center; }
+  .msg.moderator .bubble { background: #1a1a3a; border: 1px solid #a78bfa44; color: #a78bfa; font-style: italic; max-width: 80%; text-align: center; padding: 8px 16px; border-radius: 12px; font-size: 13px; }
+
+  .avatar { width: 42px; height: 42px; border-radius: 50%; flex-shrink: 0; object-fit: cover; border: 2px solid #2a2a4a; }
+  .avatar-placeholder { width: 42px; height: 42px; border-radius: 50%; flex-shrink: 0; display: flex; align-items: center; justify-content: center; font-size: 18px; border: 2px solid #2a2a4a; }
+
+  .msg-content { max-width: 70%; }
+  .msg-header { display: flex; align-items: center; gap: 8px; margin-bottom: 4px; }
+  .msg-name { font-size: 12px; font-weight: bold; }
+  .msg-role { font-size: 10px; color: #666; }
+  .msg-time { font-size: 10px; color: #444; margin-left: auto; }
+  .bubble { background: #1a1a2e; padding: 10px 14px; border-radius: 0 12px 12px 12px; font-size: 14px; line-height: 1.5; border-left: 3px solid transparent; }
+
+  .msg.rafael .msg-name { color: #34d399; }
+  .msg.rafael .bubble { border-left-color: #34d399; }
+  .msg.rafael .avatar-placeholder { background: #064e3b; color: #34d399; }
+
+  .msg.diego .msg-name { color: #60a5fa; }
+  .msg.diego .bubble { border-left-color: #60a5fa; }
+  .msg.diego .avatar-placeholder { background: #1e3a5f; color: #60a5fa; }
+
+  .msg.helena .msg-name { color: #f472b6; }
+  .msg.helena .bubble { border-left-color: #f472b6; }
+  .msg.helena .avatar-placeholder { background: #4a1942; color: #f472b6; }
+
+  .typing { display: flex; gap: 4px; align-items: center; padding: 8px; }
+  .typing span { width: 6px; height: 6px; background: #666; border-radius: 50%; animation: bounce 1.2s infinite; }
+  .typing span:nth-child(2) { animation-delay: 0.2s; }
+  .typing span:nth-child(3) { animation-delay: 0.4s; }
+  @keyframes bounce { 0%,60%,100%{transform:translateY(0)} 30%{transform:translateY(-6px)} }
+
+  .input-area { padding: 12px 16px; background: #0f0f1a; border-top: 1px solid #1a1a2e; display: flex; gap: 8px; }
+  .input-area input { flex: 1; background: #1a1a2e; border: 1px solid #2a2a4a; color: #e0e0e0; padding: 10px 14px; border-radius: 20px; font-size: 14px; outline: none; }
+  .input-area input:focus { border-color: #a78bfa; }
+  .input-area button { background: #a78bfa; color: white; border: none; padding: 10px 16px; border-radius: 20px; cursor: pointer; font-size: 14px; }
+  .input-area button:hover { background: #8b5cf6; }
+
+  /* PAINEL LATERAL */
+  .sidebar { width: 280px; display: flex; flex-direction: column; background: #0a0a12; }
+
+  .sidebar-section { padding: 12px 14px; border-bottom: 1px solid #1a1a2e; }
+  .sidebar-title { font-size: 11px; text-transform: uppercase; letter-spacing: 1px; color: #666; margin-bottom: 10px; }
+
+  /* Personas */
+  .persona-cards { display: flex; flex-direction: column; gap: 8px; }
+  .persona-card { display: flex; align-items: center; gap: 8px; padding: 8px; background: #1a1a2e; border-radius: 8px; cursor: pointer; transition: all 0.2s; border: 1px solid transparent; }
+  .persona-card:hover { border-color: #2a2a4a; }
+  .persona-card.active { border-color: #a78bfa44; background: #1a1a3a; }
+  .persona-card .p-avatar { font-size: 22px; }
+  .persona-card .p-info .p-name { font-size: 12px; font-weight: bold; }
+  .persona-card .p-info .p-role { font-size: 10px; color: #666; }
+  .persona-card .p-status { width: 8px; height: 8px; border-radius: 50%; background: #34d399; margin-left: auto; }
+
+  /* Insights */
+  .insights-list { display: flex; flex-direction: column; gap: 6px; max-height: 150px; overflow-y: auto; }
+  .insight-item { padding: 6px 10px; background: #1a1a2e; border-radius: 6px; font-size: 12px; color: #c4b5fd; border-left: 2px solid #a78bfa; animation: fadeIn 0.4s ease; }
+  .insight-item .i-tag { font-size: 10px; color: #666; display: block; margin-top: 2px; }
+
+  /* Tags clicáveis */
+  .tags-container { display: flex; flex-wrap: wrap; gap: 6px; }
+  .tag { background: #1a1a2e; border: 1px solid #2a2a4a; color: #a78bfa; padding: 4px 10px; border-radius: 12px; font-size: 11px; cursor: pointer; transition: all 0.2s; }
+  .tag:hover { background: #a78bfa; color: white; border-color: #a78bfa; }
+  .tag.active { background: #a78bfa; color: white; }
+
+  /* Enquete */
+  .poll-question { font-size: 13px; color: #e0e0e0; margin-bottom: 10px; line-height: 1.4; }
+  .poll-options { display: flex; flex-direction: column; gap: 6px; }
+  .poll-btn { background: #1a1a2e; border: 1px solid #2a2a4a; color: #e0e0e0; padding: 8px 12px; border-radius: 6px; cursor: pointer; font-size: 12px; text-align: left; transition: all 0.2s; display: flex; justify-content: space-between; align-items: center; }
+  .poll-btn:hover { border-color: #a78bfa; color: #a78bfa; }
+  .poll-btn.voted { background: #1a1a3a; border-color: #a78bfa; color: #a78bfa; }
+  .poll-bar { height: 3px; background: #2a2a4a; border-radius: 2px; margin-top: 4px; overflow: hidden; }
+  .poll-fill { height: 100%; background: #a78bfa; border-radius: 2px; transition: width 0.5s ease; }
+  .poll-pct { font-size: 11px; color: #666; }
+</style>
+</head>
+<body>
+
+<div class="header">
+  <span>🏟️</span>
+  <div>
+    <h1>Arena de Debate — Case Movesense</h1>
+    <div class="subtitle">Simulação multi-agente com personas reais</div>
+  </div>
+  <span class="live-badge" id="liveBadge">● AO VIVO</span>
+  <div style="margin-left:auto;display:flex;align-items:center;gap:10px;">
+    <div style="background:#0f0f1a;border:1px solid #2a2a4a;padding:4px 12px;border-radius:10px;font-size:11px;color:#666;">
+      🔢 Tokens: <span id="tokenCount" style="color:#a78bfa;font-weight:bold;">0</span>
+      &nbsp;|&nbsp; 💬 Msgs: <span id="msgCount" style="color:#a78bfa;font-weight:bold;">0</span>
+    </div>
+    <button class="pause-btn" id="pauseBtn" onclick="togglePause()">⏸ Pausar Arena</button>
+  </div>
+</div>
+<div class="paused-banner" id="pausedBanner">⏸ Arena pausada — nenhuma chamada de API sendo feita. Clique em "Retomar" para continuar.</div>
+
+<div class="main">
+  <!-- CHAT -->
+  <div class="chat-area">
+    <div class="chat-topic">
+      Tema: <span>"Rafael teve arritmia no treino. Pode continuar treinando?"</span>
+    </div>
+
+    <div class="messages" id="messages">
+      <!-- Mensagens injetadas pelo JS -->
+    </div>
+
+    <div class="input-area">
+      <input type="text" id="userInput" placeholder="Faça uma pergunta ou provoque o debate..." onkeydown="if(event.key==='Enter')sendMessage()">
+      <button onclick="sendMessage()">Enviar →</button>
+    </div>
+  </div>
+
+  <!-- PAINEL LATERAL -->
+  <div class="sidebar">
+
+    <!-- Personas -->
+    <div class="sidebar-section">
+      <div class="sidebar-title">👥 Personas na Arena</div>
+      <div class="persona-cards">
+        <div class="persona-card active" id="card-rafael">
+          <div class="p-avatar">🏃</div>
+          <div class="p-info">
+            <div class="p-name">Rafael Oliveira</div>
+            <div class="p-role">Atleta Amador · 34 anos</div>
+          </div>
+          <div class="p-status"></div>
+        </div>
+        <div class="persona-card" id="card-diego">
+          <div class="p-avatar">💪</div>
+          <div class="p-info">
+            <div class="p-name">Diego Mendes</div>
+            <div class="p-role">Personal Trainer · 35 anos</div>
+          </div>
+          <div class="p-status" style="background:#60a5fa"></div>
+        </div>
+        <div class="persona-card" id="card-helena">
+          <div class="p-avatar">🩺</div>
+          <div class="p-info">
+            <div class="p-name">Dra. Helena Costa</div>
+            <div class="p-role">Cardiologista · 48 anos</div>
+          </div>
+          <div class="p-status" style="background:#f472b6"></div>
+        </div>
+      </div>
+    </div>
+
+    <!-- Insights -->
+    <div class="sidebar-section">
+      <div class="sidebar-title">💡 Insights em Tempo Real</div>
+      <div class="insights-list" id="insights">
+        <div class="insight-item">Diego precisa de protocolo escrito <span class="i-tag">#responsabilidade</span></div>
+        <div class="insight-item">PVC isolado ≠ diagnóstico <span class="i-tag">#Dra.Helena</span></div>
+        <div class="insight-item">Rafael confia demais nos números <span class="i-tag">#comportamento</span></div>
+      </div>
+    </div>
+
+    <!-- Tags -->
+    <div class="sidebar-section">
+      <div class="sidebar-title">🏷️ Injetar Tema no Debate</div>
+      <div class="tags-container">
+        <span class="tag" onclick="injectTag(this, 'Holter')">Holter</span>
+        <span class="tag" onclick="injectTag(this, 'PVC')">PVC</span>
+        <span class="tag" onclick="injectTag(this, '130bpm')">130bpm</span>
+        <span class="tag" onclick="injectTag(this, 'Risco')">Risco</span>
+        <span class="tag" onclick="injectTag(this, 'HIIT')">HIIT</span>
+        <span class="tag" onclick="injectTag(this, 'Ergométrico')">Ergométrico</span>
+        <span class="tag" onclick="injectTag(this, 'Ansiedade')">Ansiedade</span>
+        <span class="tag" onclick="injectTag(this, 'Protocolo')">Protocolo</span>
+      </div>
+    </div>
+
+    <!-- Enquete -->
+    <div class="sidebar-section">
+      <div class="sidebar-title">📊 Enquete ao Vivo</div>
+      <div class="poll-question">Você liberaria Rafael para treinar amanhã?</div>
+      <div class="poll-options" id="poll">
+        <button class="poll-btn" onclick="vote(0)">
+          ✅ Sim, está bem
+          <span class="poll-pct" id="pct-0">—</span>
+        </button>
+        <div class="poll-bar"><div class="poll-fill" id="bar-0" style="width:0%"></div></div>
+
+        <button class="poll-btn" onclick="vote(1)">
+          ⚠️ Só com protocolo
+          <span class="poll-pct" id="pct-1">—</span>
+        </button>
+        <div class="poll-bar"><div class="poll-fill" id="bar-1" style="width:0%"></div></div>
+
+        <button class="poll-btn" onclick="vote(2)">
+          ❌ Não, precisa de exames
+          <span class="poll-pct" id="pct-2">—</span>
+        </button>
+        <div class="poll-bar"><div class="poll-fill" id="bar-2" style="width:0%"></div></div>
+      </div>
+    </div>
+
+  </div>
+</div>
+
+<script>
+const PERSONAS = {
+  rafael:  { name: 'Rafael Oliveira', role: 'Atleta · Corredor', emoji: '🏃', class: 'rafael' },
+  diego:   { name: 'Diego Mendes',    role: 'Personal Trainer',  emoji: '💪', class: 'diego'  },
+  helena:  { name: 'Dra. Helena Costa', role: 'Cardiologista',  emoji: '🩺', class: 'helena' },
+  darida:  { name: 'Darida',           role: 'Moderadora',       emoji: '🎙️', class: 'moderator' },
+};
+
+const API_URL = 'http://localhost:9765';
+let pollVotes = [0, 0, 0];
+let pollDone = false;
+let debateHistory = [];
+let arenapaused = false;
+let totalTokens = 0;
+let totalMsgs = 0;
+
+function updateCounters(tokens) {
+  totalTokens += tokens || 0;
+  totalMsgs++;
+  document.getElementById('tokenCount').textContent = totalTokens.toLocaleString();
+  document.getElementById('msgCount').textContent = totalMsgs;
+}
+
+function togglePause() {
+  arenapaused = !arenapaused;
+  const btn = document.getElementById('pauseBtn');
+  const badge = document.getElementById('liveBadge');
+  const banner = document.getElementById('pausedBanner');
+  if (arenapaused) {
+    btn.textContent = '▶ Retomar Arena';
+    btn.classList.add('paused');
+    badge.style.background = '#666';
+    badge.style.animation = 'none';
+    badge.textContent = '⏸ PAUSADO';
+    banner.style.display = 'block';
+  } else {
+    btn.textContent = '⏸ Pausar Arena';
+    btn.classList.remove('paused');
+    badge.style.background = '#ef4444';
+    badge.style.animation = '';
+    badge.textContent = '● AO VIVO';
+    banner.style.display = 'none';
+  }
+}
+
+const SYSTEM_PROMPTS = {
+  rafael: `Você é Rafael Oliveira, 34 anos, analista de sistemas e corredor amador. Você é orientado a dados, confia nos números e ignora sinais do corpo às vezes. Você teve um alerta de PVC durante treino e quer saber se pode treinar amanhã. Você fala de forma objetiva, usa termos como pace, FC, RMSSD. Você não aceita facilmente quando dizem para parar — argumenta com dados. Responda APENAS como Rafael, em 2-4 frases curtas, sem sair do personagem.`,
+  diego: `Você é Diego Mendes, 35 anos, personal trainer. Você é técnico, orientado a resultados, e tem Rafael como aluno. Você é responsável pela segurança dele na academia. Você precisa de protocolo escrito da médica — não aceita "mais ou menos pode". Você fala de forma direta e técnica. Responda APENAS como Diego, em 2-4 frases curtas, sem sair do personagem.`,
+  helena: `Você é a Dra. Helena Costa, 48 anos, cardiologista do esporte. Você é rigorosa, empática e guiada por evidências. Você recebeu relatório com 5 PVCs do Rafael. Você acredita que pode ser benigno mas precisa de Holter, Eco e Ergométrico antes de liberar para treino intenso. Você está disposta a dar protocolo provisório (FC máx 130bpm, sem carga anaeróbica) ENQUANTO investiga. Responda APENAS como Dra. Helena, em 2-4 frases, com linguagem clínica mas acessível.`
+};
+
+function addMessage(persona, text, isTyping = false) {
+  const container = document.getElementById('messages');
+  const p = PERSONAS[persona];
+  const div = document.createElement('div');
+  div.className = `msg ${p.class}`;
+
+  if (p.class === 'moderator') {
+    div.innerHTML = `<div class="bubble">🎙️ ${text}</div>`;
+  } else {
+    div.innerHTML = `
+      <div class="avatar-placeholder">${p.emoji}</div>
+      <div class="msg-content">
+        <div class="msg-header">
+          <span class="msg-name">${p.name}</span>
+          <span class="msg-role">${p.role}</span>
+          <span class="msg-time">${new Date().toLocaleTimeString('pt-BR',{hour:'2-digit',minute:'2-digit'})}</span>
+        </div>
+        <div class="bubble">${text}</div>
+      </div>`;
+  }
+  container.appendChild(div);
+  container.scrollTop = container.scrollHeight;
+  return div;
+}
+
+function addTyping(persona) {
+  const container = document.getElementById('messages');
+  const p = PERSONAS[persona];
+  const div = document.createElement('div');
+  div.className = `msg ${p.class}`;
+  div.innerHTML = `
+    <div class="avatar-placeholder">${p.emoji}</div>
+    <div class="msg-content">
+      <div class="msg-header"><span class="msg-name">${p.name}</span></div>
+      <div class="bubble"><div class="typing"><span></span><span></span><span></span></div></div>
+    </div>`;
+  container.appendChild(div);
+  container.scrollTop = container.scrollHeight;
+  return div;
+}
+
+function addInsight(text, tag) {
+  const list = document.getElementById('insights');
+  const div = document.createElement('div');
+  div.className = 'insight-item';
+  div.innerHTML = `${text} <span class="i-tag">#${tag}</span>`;
+  list.insertBefore(div, list.firstChild);
+}
+
+async function callPersona(persona, context) {
+  const typing = addTyping(persona);
+  try {
+    const resp = await fetch(`${API_URL}/api/chat`, {
+      method: 'POST',
+      headers: {'Content-Type': 'application/json'},
+      body: JSON.stringify({
+        system: SYSTEM_PROMPTS[persona],
+        messages: debateHistory.slice(-6).concat([{role:'user', content: context}])
+      })
+    });
+    const data = await resp.json();
+    typing.remove();
+    const reply = data.reply || data.content || data.text || '...';
+    updateCounters(data.tokens || 0);
+    addMessage(persona, reply);
+    debateHistory.push({role:'assistant', content:`${PERSONAS[persona].name}: ${reply}`});
+    return reply;
+  } catch(e) {
+    typing.remove();
+    const fallback = getFallback(persona, context);
+    addMessage(persona, fallback);
+    return fallback;
+  }
+}
+
+function getFallback(persona, context) {
+  const fb = {
+    rafael: ["Minha FC voltou ao normal depois do alerta. Os dados mostram que foi transitório. Por que não posso treinar amanhã em ritmo moderado?", "RMSSD está em 42ms hoje, dentro do normal para mim. Não faz sentido parar completamente."],
+    diego: ["Rafael, entendo sua ansiedade, mas sem protocolo da Dra. Helena eu não consigo te colocar em nenhum treino acima de 50% da FC máxima.", "Eu preciso de algo escrito. Não é burocracia — é minha responsabilidade legal com você."],
+    helena: ["PVC polimórfico durante esforço requer investigação antes de qualquer liberação para treino intenso. Preciso de Holter 24h e ergométrico.", "Posso autorizar caminhada leve com FC máxima de 130bpm enquanto aguardamos os exames. Mas nada de HIIT ou treino anaeróbico."]
+  };
+  const options = fb[persona];
+  return options[Math.floor(Math.random() * options.length)];
+}
+
+async function sendMessage() {
+  if (arenapaused) {
+    addMessage('darida', '⏸ Arena pausada. Clique em "Retomar Arena" para continuar.');
+    return;
+  }
+  const input = document.getElementById('userInput');
+  const text = input.value.trim();
+  if (!text) return;
+  input.value = '';
+
+  addMessage('darida', `"${text}"`);
+  debateHistory.push({role:'user', content: text});
+
+  const order = ['rafael','diego','helena'];
+  const startIdx = Math.floor(Math.random() * order.length);
+
+  for (let i = 0; i < order.length; i++) {
+    const persona = order[(startIdx + i) % order.length];
+    await new Promise(r => setTimeout(r, 600 + i * 400));
+    await callPersona(persona, text);
+  }
+
+  if (debateHistory.length === 4) {
+    setTimeout(() => addInsight('Conflito central: dados vs. protocolo clínico', 'tensão'), 500);
+  }
+}
+
+function injectTag(el, tag) {
+  el.classList.toggle('active');
+  document.getElementById('userInput').value = `O que vocês pensam sobre ${tag}?`;
+  document.getElementById('userInput').focus();
+}
+
+function vote(idx) {
+  if (pollDone) return;
+  pollDone = true;
+  pollVotes[idx]++;
+  const total = pollVotes.reduce((a,b) => a+b, 0);
+  pollVotes.forEach((v, i) => {
+    const pct = total > 0 ? Math.round(v/total*100) : 0;
+    document.getElementById(`pct-${i}`).textContent = `${pct}%`;
+    document.getElementById(`bar-${i}`).style.width = `${pct}%`;
+    if (i === idx) document.querySelectorAll('.poll-btn')[i].classList.add('voted');
+  });
+
+  const labels = ['treinar livremente', 'só com protocolo médico', 'aguardar exames'];
+  addInsight(`Você votou: ${labels[idx]}`, 'sua_opinião');
+}
+
+// Inicializar debate
+window.onload = function() {
+  setTimeout(() => addMessage('darida', 'Rafael teve 5 PVCs detectados pelo sensor no km 8 do treino. Diego e Dra. Helena estão aqui. Rafael, como você está se sentindo agora?'), 500);
+  setTimeout(() => callPersona('rafael', 'Rafael, como você está se sentindo depois do alerta de arritmia no treino?'), 1200);
+  setTimeout(() => callPersona('diego', 'Diego, você viu o alerta no dashboard. Rafael pode treinar amanhã?'), 3500);
+  setTimeout(() => callPersona('helena', 'Dra. Helena, você recebeu o relatório PDF com os dados do Rafael. Qual é sua avaliação?'), 6000);
+};
+</script>
+</body>
+</html>

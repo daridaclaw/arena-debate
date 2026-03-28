@@ -1,0 +1,371 @@
+<!DOCTYPE html>
+<html lang="pt-BR">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>🗺️ UX Map — Arena de Debate</title>
+<style>
+* { margin: 0; padding: 0; box-sizing: border-box; }
+body {
+  background: #0d0d1a;
+  font-family: 'Segoe UI', sans-serif;
+  color: #e0e0e0;
+  min-height: 100vh;
+  overflow-x: auto;
+}
+
+/* HEADER */
+.page-header {
+  background: linear-gradient(90deg, #0d0d1a, #1a1a3a);
+  padding: 20px 40px;
+  display: flex;
+  align-items: center;
+  gap: 20px;
+  border-bottom: 2px solid #a78bfa44;
+  position: sticky;
+  top: 0;
+  z-index: 100;
+  backdrop-filter: blur(10px);
+}
+.page-header h1 { font-size: 20px; color: #a78bfa; }
+.page-header p { font-size: 12px; color: #666; margin-top: 3px; }
+.legend { display: flex; gap: 14px; margin-left: auto; flex-wrap: wrap; }
+.legend-item { display: flex; align-items: center; gap: 6px; font-size: 11px; color: #aaa; }
+.legend-dot { width: 10px; height: 10px; border-radius: 3px; flex-shrink: 0; }
+
+/* CANVAS */
+.canvas { padding: 40px; min-width: 1400px; }
+
+/* PHASES BAR */
+.phases-bar {
+  display: grid;
+  grid-template-columns: 160px repeat(6, 1fr);
+  gap: 6px;
+  margin-bottom: 6px;
+}
+.phase-spacer { }
+.phase-pill {
+  text-align: center;
+  padding: 10px 6px;
+  border-radius: 10px;
+  font-size: 12px;
+  font-weight: bold;
+  color: white;
+  letter-spacing: 0.5px;
+}
+
+/* SWIM LANES */
+.swim-lane {
+  display: grid;
+  grid-template-columns: 160px repeat(6, 1fr);
+  gap: 6px;
+  margin-bottom: 6px;
+  align-items: start;
+}
+
+.lane-label {
+  display: flex;
+  align-items: center;
+  justify-content: flex-end;
+  padding: 12px 14px 12px 0;
+  font-size: 11px;
+  font-weight: bold;
+  text-transform: uppercase;
+  letter-spacing: 1.5px;
+  color: #666;
+  border-right: 2px solid #1a1a2e;
+  min-height: 80px;
+}
+
+/* CARDS */
+.card {
+  border-radius: 10px;
+  padding: 12px 14px;
+  font-size: 12px;
+  line-height: 1.5;
+  border: 1.5px solid transparent;
+  min-height: 80px;
+  transition: transform 0.15s, box-shadow 0.15s;
+  cursor: default;
+}
+.card:hover { transform: translateY(-3px); box-shadow: 0 6px 20px rgba(0,0,0,0.4); }
+
+.card-icon { font-size: 20px; margin-bottom: 6px; display: block; }
+.card-title { font-weight: bold; font-size: 11px; margin-bottom: 4px; letter-spacing: 0.3px; }
+.card-desc { font-size: 11px; opacity: 0.8; }
+.card.empty { background: transparent !important; border: none !important; min-height: 0; }
+
+/* Lane colors */
+.emotion-card {
+  background: #0f0f1a;
+  border-color: #1a1a2e;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  justify-content: center;
+  gap: 4px;
+  text-align: center;
+  min-height: 70px;
+}
+.emotion-card .e-face { font-size: 28px; }
+.emotion-card .e-label { font-size: 10px; color: #666; }
+
+.card.user     { background: #0f1a2e; border-color: #1d4ed8; color: #93c5fd; }
+.card.ui       { background: #0f2a1a; border-color: #15803d; color: #86efac; }
+.card.backend  { background: #1a0f2a; border-color: #6d28d9; color: #c4b5fd; }
+.card.ai       { background: #2a1a0f; border-color: #c2410c; color: #fdba74; }
+.card.output   { background: #1a0f1a; border-color: #86198f; color: #e879f9; }
+.card.pain     { background: #2a0f0f; border-color: #b91c1c; color: #fca5a5; }
+.card.oppty    { background: #0f2a1a; border-color: #15803d44; color: #4ade80; border-style: dashed; }
+
+/* DIVIDER */
+.lane-divider {
+  grid-column: 1 / -1;
+  height: 1px;
+  background: linear-gradient(90deg, transparent, #1a1a2e, transparent);
+  margin: 4px 0;
+}
+
+/* SECTION LABEL */
+.section-row {
+  display: grid;
+  grid-template-columns: 160px 1fr;
+  margin-bottom: 4px;
+  margin-top: 16px;
+}
+.section-label {
+  font-size: 10px;
+  text-transform: uppercase;
+  letter-spacing: 2px;
+  color: #444;
+  text-align: right;
+  padding-right: 14px;
+  border-right: 2px solid #1a1a2e;
+}
+.section-line {
+  border-top: 1px solid #1a1a2e;
+  margin: auto 0;
+  margin-left: 8px;
+}
+
+/* TECH STACK */
+.tech-section {
+  margin-top: 48px;
+  background: #0f0f1a;
+  border: 1px solid #1a1a2e;
+  border-radius: 16px;
+  padding: 28px 32px;
+}
+.tech-section h2 { font-size: 14px; color: #a78bfa; margin-bottom: 20px; letter-spacing: 1px; }
+.tech-grid { display: grid; grid-template-columns: repeat(4, 1fr); gap: 12px; }
+.tech-card {
+  background: #13131f;
+  border: 1px solid #1a1a2e;
+  border-radius: 10px;
+  padding: 14px;
+  transition: border-color 0.2s;
+}
+.tech-card:hover { border-color: #a78bfa44; }
+.tc-layer { font-size: 9px; text-transform: uppercase; letter-spacing: 2px; color: #555; margin-bottom: 6px; }
+.tc-name { font-size: 13px; font-weight: bold; color: #e0e0e0; margin-bottom: 6px; }
+.tc-desc { font-size: 11px; color: #666; line-height: 1.5; }
+.tc-badge { display: inline-block; background: #1a1a2e; color: #a78bfa; font-size: 10px; padding: 2px 8px; border-radius: 10px; margin-top: 6px; }
+
+/* ARROWS between phases */
+.arrow-row {
+  display: grid;
+  grid-template-columns: 160px repeat(6, 1fr);
+  gap: 6px;
+  margin-bottom: 2px;
+  align-items: center;
+}
+.arrow-spacer {}
+.arrow-cell {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  gap: 4px;
+  font-size: 11px;
+  color: #333;
+}
+.arrow-cell.active { color: #a78bfa; }
+.arrow-h { flex: 1; height: 1px; border-top: 1px dashed #222; }
+</style>
+</head>
+<body>
+
+<div class="page-header">
+  <div>
+    <h1>🗺️ UX Map — Arena de Debate</h1>
+    <p>Jornada do usuário · Interações frontend / backend · Camadas de IA · Outputs</p>
+  </div>
+  <div class="legend">
+    <div class="legend-item"><div class="legend-dot" style="background:#1d4ed8"></div> Usuário</div>
+    <div class="legend-item"><div class="legend-dot" style="background:#15803d"></div> UI/Frontend</div>
+    <div class="legend-item"><div class="legend-dot" style="background:#6d28d9"></div> Backend</div>
+    <div class="legend-item"><div class="legend-dot" style="background:#c2410c"></div> Agentes IA</div>
+    <div class="legend-item"><div class="legend-dot" style="background:#86198f"></div> Output</div>
+    <div class="legend-item"><div class="legend-dot" style="background:#b91c1c"></div> Dor / Fricção</div>
+    <div class="legend-item"><div class="legend-dot" style="background:#15803d; opacity:0.5"></div> Oportunidade</div>
+  </div>
+</div>
+
+<div class="canvas">
+
+  <!-- PHASES -->
+  <div class="phases-bar">
+    <div class="phase-spacer"></div>
+    <div class="phase-pill" style="background:linear-gradient(135deg,#4f46e5,#6366f1)">① Descoberta</div>
+    <div class="phase-pill" style="background:linear-gradient(135deg,#6d28d9,#7c3aed)">② Configuração</div>
+    <div class="phase-pill" style="background:linear-gradient(135deg,#7c3aed,#9333ea)">③ Arena ao Vivo</div>
+    <div class="phase-pill" style="background:linear-gradient(135deg,#9333ea,#a855f7)">④ Interação</div>
+    <div class="phase-pill" style="background:linear-gradient(135deg,#c026d3,#d946ef)">⑤ Síntese</div>
+    <div class="phase-pill" style="background:linear-gradient(135deg,#db2777,#ec4899)">⑥ Publicação</div>
+  </div>
+
+  <!-- EMOÇÃO -->
+  <div class="swim-lane">
+    <div class="lane-label">😊 emoção</div>
+    <div class="card emotion-card"><div class="e-face">🤔</div><div class="e-label">Curioso, inseguro</div></div>
+    <div class="card emotion-card"><div class="e-face">😤</div><div class="e-label">Focado, quer ir logo</div></div>
+    <div class="card emotion-card"><div class="e-face">😲</div><div class="e-label">Surpreso — eles falam!</div></div>
+    <div class="card emotion-card"><div class="e-face">🔥</div><div class="e-label">Engajado, provocando</div></div>
+    <div class="card emotion-card"><div class="e-face">💡</div><div class="e-label">Insight! Clareza</div></div>
+    <div class="card emotion-card"><div class="e-face">🎯</div><div class="e-label">Satisfeito, compartilha</div></div>
+  </div>
+
+  <!-- USUÁRIO -->
+  <div class="swim-lane">
+    <div class="lane-label">👤 usuário</div>
+    <div class="card user"><span class="card-icon">🔍</span><div class="card-title">Acessa a Arena</div><div class="card-desc">Chega via link, QR ou recomendação. Lê o tema e as personas disponíveis.</div></div>
+    <div class="card user"><span class="card-icon">🎭</span><div class="card-title">Escolhe Personas</div><div class="card-desc">Seleciona 2–4 personagens. Define o tema central e o tom do debate.</div></div>
+    <div class="card user"><span class="card-icon">👁️</span><div class="card-title">Assiste o Debate</div><div class="card-desc">Observa as personas trocando argumentos em tempo real. Lê o painel lateral.</div></div>
+    <div class="card user"><span class="card-icon">💬</span><div class="card-title">Provoca / Vota</div><div class="card-desc">Envia pergunta, clica em tag temática, responde enquete ao vivo.</div></div>
+    <div class="card user"><span class="card-icon">📋</span><div class="card-title">Revisa Insights</div><div class="card-desc">Lê convergências, divergências e o insight central gerado pela IA.</div></div>
+    <div class="card user"><span class="card-icon">📤</span><div class="card-title">Exporta / Publica</div><div class="card-desc">Baixa PDF, gera áudio, posta direto no Insta/TikTok com 1 clique.</div></div>
+  </div>
+
+  <!-- UI -->
+  <div class="swim-lane">
+    <div class="lane-label">🖥️ UI / frontend</div>
+    <div class="card ui"><span class="card-icon">🏠</span><div class="card-title">Landing Page</div><div class="card-desc">Tela de boas-vindas. "Arena do Dia" sugerida. Lista de temas populares.</div></div>
+    <div class="card ui"><span class="card-icon">⚙️</span><div class="card-title">Config Wizard</div><div class="card-desc">Galeria de personas. Seletor de tom (técnico / casual / provocativo). Preview.</div></div>
+    <div class="card ui"><span class="card-icon">🏟️</span><div class="card-title">Arena View</div><div class="card-desc">Chat + avatares. Painel lateral. Badge "AO VIVO". Typing indicator por persona.</div></div>
+    <div class="card ui"><span class="card-icon">🎛️</span><div class="card-title">Input + Tags</div><div class="card-desc">Campo de texto. Tags clicáveis injetam tema. Enquete dinâmica. Botão silêncio.</div></div>
+    <div class="card ui"><span class="card-icon">📊</span><div class="card-title">Painel Síntese</div><div class="card-desc">TL;DR card fixo. Timeline do debate. Pontos de consenso e conflito.</div></div>
+    <div class="card ui"><span class="card-icon">📦</span><div class="card-title">Export Modal</div><div class="card-desc">PDF · Áudio · Vídeo · Carrossel · Thread. Botões de share por plataforma.</div></div>
+  </div>
+
+  <!-- BACKEND -->
+  <div class="swim-lane">
+    <div class="lane-label">⚙️ backend</div>
+    <div class="card backend"><span class="card-icon">🗄️</span><div class="card-title">Catálogo Personas</div><div class="card-desc">JSON com fichas, system prompts, avatares, tags de especialidade e modelo por persona.</div></div>
+    <div class="card backend"><span class="card-icon">🔧</span><div class="card-title">Session Init</div><div class="card-desc">Cria sessão única. Carrega personas selecionadas. Define contexto e tema inicial.</div></div>
+    <div class="card backend"><span class="card-icon">🔄</span><div class="card-title">Orquestrador</div><div class="card-desc">Gerencia turnos. Define ordem de fala. Passa histórico entre agentes via API.</div></div>
+    <div class="card backend"><span class="card-icon">📨</span><div class="card-title">Message Router</div><div class="card-desc">Recebe input do user. Decide quais agentes respondem e em que ordem.</div></div>
+    <div class="card backend"><span class="card-icon">🧠</span><div class="card-title">Insight Engine</div><div class="card-desc">Analisa histórico. Extrai keywords. Atualiza painel lateral em tempo real.</div></div>
+    <div class="card backend"><span class="card-icon">📁</span><div class="card-title">Export Engine</div><div class="card-desc">Gera PDF, MP3 (ElevenLabs), MP4 (HeyGen), post formatado por plataforma.</div></div>
+  </div>
+
+  <!-- IA -->
+  <div class="swim-lane">
+    <div class="lane-label">🤖 agentes ia</div>
+    <div class="card ai"><span class="card-icon">📝</span><div class="card-title">Persona Builder</div><div class="card-desc">LLM gera ficha completa a partir de arquétipo + pesquisa online. Salva em JSON.</div></div>
+    <div class="card ai"><span class="card-icon">🔬</span><div class="card-title">Context Loader</div><div class="card-desc">Carrega system prompt, memória prévia e histórico da sessão para cada persona.</div></div>
+    <div class="card ai"><span class="card-icon">🎭</span><div class="card-title">Persona Agents</div><div class="card-desc">Rafael · Diego · Helena. Cada um: system prompt + memória + modelo próprio (Haiku/Sonnet).</div></div>
+    <div class="card ai"><span class="card-icon">🔥</span><div class="card-title">Conflict Injector</div><div class="card-desc">Darida (moderadora) detecta consenso e injeta polêmica para manter o debate vivo.</div></div>
+    <div class="card ai"><span class="card-icon">💡</span><div class="card-title">Synthesis Agent</div><div class="card-desc">Lê o histórico completo. Gera resumo estruturado com insight central.</div></div>
+    <div class="card ai"><span class="card-icon">🎙️</span><div class="card-title">Voice + Video</div><div class="card-desc">ElevenLabs (voz PT-BR distinta por persona). HeyGen (avatar em vídeo por persona).</div></div>
+  </div>
+
+  <!-- OUTPUT -->
+  <div class="swim-lane">
+    <div class="lane-label">📤 output</div>
+    <div class="card empty"></div>
+    <div class="card empty"></div>
+    <div class="card empty"></div>
+    <div class="card empty"></div>
+    <div class="card output"><span class="card-icon">📄</span><div class="card-title">Relatório PDF</div><div class="card-desc">Debate completo + insights + convergências + recomendação final personalizada.</div></div>
+    <div class="card output"><span class="card-icon">🎬</span><div class="card-title">Conteúdo Pronto</div><div class="card-desc">Corte TikTok · Reels · Podcast · Carrossel Insta · Thread X · Vídeo YouTube.</div></div>
+  </div>
+
+  <!-- DORES -->
+  <div class="swim-lane" style="margin-top:12px">
+    <div class="lane-label" style="color:#b91c1c">🩹 dores</div>
+    <div class="card pain"><div class="card-icon">😕</div><div class="card-title">Onboarding confuso</div><div class="card-desc">"Por onde começo?" — sem orientação clara para novatos.</div></div>
+    <div class="card pain"><div class="card-icon">⏳</div><div class="card-title">Config trabalhosa</div><div class="card-desc">Configurar personas manualmente é cansativo e cria fricção.</div></div>
+    <div class="card pain"><div class="card-icon">🔇</div><div class="card-title">Debate morno</div><div class="card-desc">Personas concordam demais — sem conflito real, sem valor.</div></div>
+    <div class="card pain"><div class="card-icon">😶</div><div class="card-title">Usuário passivo</div><div class="card-desc">Não sabe quando ou como intervir no debate.</div></div>
+    <div class="card pain"><div class="card-icon">📉</div><div class="card-title">Insight perdido</div><div class="card-desc">Muito texto, insight central não fica claro para o usuário.</div></div>
+    <div class="card pain"><div class="card-icon">🎞️</div><div class="card-title">Export complexo</div><div class="card-desc">Exportar para vídeo exige muitas ferramentas externas.</div></div>
+  </div>
+
+  <!-- OPORTUNIDADES -->
+  <div class="swim-lane">
+    <div class="lane-label" style="color:#15803d">✨ oportunidades</div>
+    <div class="card oppty"><div class="card-icon">🧭</div><div class="card-title">Quick Start</div><div class="card-desc">"Arena do Dia" já carregada — novato entra e debate começa em segundos.</div></div>
+    <div class="card oppty"><div class="card-icon">⚡</div><div class="card-title">1-Click Personas</div><div class="card-desc">Templates prontos por nicho: Saúde · Negócios · Viagem · Finanças.</div></div>
+    <div class="card oppty"><div class="card-icon">🔥</div><div class="card-title">Auto-Conflict</div><div class="card-desc">Darida injeta polêmica automaticamente se o debate esfriar por 2 turnos.</div></div>
+    <div class="card oppty"><div class="card-icon">🎯</div><div class="card-title">Guided Mod</div><div class="card-desc">Sugestões de perguntas para o usuário provocar na hora certa.</div></div>
+    <div class="card oppty"><div class="card-icon">📌</div><div class="card-title">TL;DR Card</div><div class="card-desc">Card fixo no topo com o insight mais importante. Atualiza em tempo real.</div></div>
+    <div class="card oppty"><div class="card-icon">🤖</div><div class="card-title">Auto-Export</div><div class="card-desc">"Gerar Reels" com 1 clique — sem config extra. Voz + legenda + corte automático.</div></div>
+  </div>
+
+  <!-- TECH STACK -->
+  <div class="tech-section">
+    <h2>🔧 STACK TÉCNICO POR CAMADA</h2>
+    <div class="tech-grid">
+      <div class="tech-card">
+        <div class="tc-layer">Frontend</div>
+        <div class="tc-name">HTML + Vanilla JS</div>
+        <div class="tc-desc">Sem framework. Leve e rápido. Servido pelo web-server.js local ou deploy no Vercel/Netlify.</div>
+        <span class="tc-badge">porta 9765</span>
+      </div>
+      <div class="tech-card">
+        <div class="tc-layer">Backend</div>
+        <div class="tc-name">Node.js / Express</div>
+        <div class="tc-desc">web-server.js. Endpoints: /api/chat · /api/export · /api/personas. Orquestrador de turnos.</div>
+        <span class="tc-badge">web-server.js</span>
+      </div>
+      <div class="tech-card">
+        <div class="tc-layer">LLM Principal</div>
+        <div class="tc-name">Anthropic Claude</div>
+        <div class="tc-desc">Haiku para personas (barato ~$0.001). Sonnet para síntese (mais inteligente). Chave no .env.</div>
+        <span class="tc-badge">ANTHROPIC_API_KEY</span>
+      </div>
+      <div class="tech-card">
+        <div class="tc-layer">Voz</div>
+        <div class="tc-name">ElevenLabs</div>
+        <div class="tc-desc">eleven_multilingual_v2. Voz PT-BR única por persona. Starter $5/mês — 10k caracteres.</div>
+        <span class="tc-badge">SAG_API_KEY</span>
+      </div>
+      <div class="tech-card">
+        <div class="tc-layer">Avatares</div>
+        <div class="tc-name">fal.ai / Flux</div>
+        <div class="tc-desc">Gera foto realista de cada persona via prompt. ~$0.003 por imagem. Chave no .env.</div>
+        <span class="tc-badge">FAL_KEY</span>
+      </div>
+      <div class="tech-card">
+        <div class="tc-layer">Vídeo</div>
+        <div class="tc-name">HeyGen / D-ID</div>
+        <div class="tc-desc">Avatar falante em vídeo. Lip sync com voz ElevenLabs. Longo prazo. $29–99/mês.</div>
+        <span class="tc-badge">roadmap</span>
+      </div>
+      <div class="tech-card">
+        <div class="tc-layer">Memória</div>
+        <div class="tc-name">Markdown Files</div>
+        <div class="tc-desc">Cada persona tem MEMORY.md + SOUL.md + workspace próprio. Persiste entre sessões. Zero custo.</div>
+        <span class="tc-badge">OpenClaw agents/</span>
+      </div>
+      <div class="tech-card">
+        <div class="tc-layer">Publicação</div>
+        <div class="tc-name">Upload-Post / Postiz</div>
+        <div class="tc-desc">Post direto para Instagram, TikTok, YouTube, LinkedIn. Skills já instaladas no workspace.</div>
+        <span class="tc-badge">skills instaladas ✅</span>
+      </div>
+    </div>
+  </div>
+
+</div>
+</body>
+</html>
